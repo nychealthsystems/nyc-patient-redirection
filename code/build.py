@@ -207,6 +207,7 @@ p7=page('Costs, 2018 to 2024, and readmissions',
 
 # ---- page 8 notes
 notes=f'''<div class="notes">
+<p class="prelude">The key to leveraging AI tools for public health is a deep human understanding of the issue, gained through clinical or other practice, talking to people, providing services, reading deeply. Understanding the data sources through direct source material reading. Then guiding the AI tools specifically and iterating on how to visualize the data. Ultimately for finalizing rigorous data checking. Public health can apply AI tools responsibly to learn from the data to guide decisions and programs and tell more timely stories in the public domain.</p>
 <h3>How this was made</h3>
 <p><b>This is an exploratory analysis, done purely to generate insights. It is not an official report, finding or position.</b></p>
 <p>Claude, Anthropic's AI model, did the analysis, wrote the code and drafted these pages in Claude Duet, an Anthropic app.
@@ -374,7 +375,7 @@ css+='''
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;flex-wrap:wrap;justify-content:center;background:#0f2a4a;padding:8px 10px}
 .tabs a{color:#cfe0f5;text-decoration:none;font-size:13px;font-weight:600;padding:7px 12px;border-radius:7px}
 .tabs a:hover{background:#1d3d63;color:#fff}.tabs a.on{background:#fff;color:#0f2a4a}
-.panel .page{min-height:0}.pricebox{margin-top:12px}.pricebox h3{margin-top:2px}.dn{font-size:11.5px;color:#475569;line-height:1.45;margin:0 0 6px}.panel{scroll-margin-top:60px}
+.panel .page{min-height:0}.prelude{font-size:15.5px;line-height:1.6;color:#1f2937;margin:2px 0 14px}.pricebox{margin-top:12px}.pricebox h3{margin-top:2px}.dn{font-size:11.5px;color:#475569;line-height:1.45;margin:0 0 6px}.panel{scroll-margin-top:60px}
 .lede{font-size:15px;line-height:1.5;margin:2px 0 10px;color:#1f2933}
 .vol{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;margin:0 0 10px}
 .vt{background:#0f2a4a;color:#fff;border-radius:10px;padding:10px 12px}.vt:first-child{background:#14181f}
