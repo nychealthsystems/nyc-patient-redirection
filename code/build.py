@@ -92,6 +92,8 @@ for r in rawrows:
     t=tot[r['c']]; n=int(r['n']); t[0]+=n; t[1]+=n*float(r['los']); t[2]+=n*float(r['cost'] or 0)
     t=tot['ALL']; t[0]+=n; t[1]+=n*float(r['los']); t[2]+=n*float(r['cost'] or 0)
 BASE={c:(v[1]/v[0],v[2]/v[0]) for c,v in tot.items()}
+SC={r['c']:{k:int(v) for k,v in r.items() if k!='c'} for r in csv.DictReader(open('data/chronic_scope_counts_2022_2024.csv'))}
+SC['ALL']={k:sum(SC[c][k] for c in ('DM','HF','COPD')) for k in SC['DM']}
 CN={'ALL':'Diabetes, heart failure and COPD combined','DM':'Diabetes with complications','HF':'Heart failure','COPD':'COPD'}
 
 REPO='https://github.com/nychealthsystems/nyc-patient-redirection'
@@ -111,11 +113,11 @@ def gtable(c):
     trs=''
     for g in ('hh','sn','other'):
         U,C,M=(CG[f'{g}|{c}|{p}'] for p in 'UCM')
-        trs+=(f'<tr><td style="color:{TXT[g]};font-weight:600">{GN[g]}</td><td>{U["n"]:,}</td>'
+        trs+=(f'<tr><td style="color:{TXT[g]};font-weight:600">{GN[g]}</td><td><b>{U["n"]:,}</b> <span class=m2>/ {C["n"]:,} / {M["n"]:,}</span></td>'
               f'<td><b>{adj(g,c,"U","los"):.1f}</b> <span class=m2>/ {adj(g,c,"C","los"):.1f} / {adj(g,c,"M","los"):.1f}</span></td>'
               f'<td><b>${adj(g,c,"U","cost")/1e3:.0f}K</b> <span class=m2>/ ${adj(g,c,"C","cost")/1e3:.0f}K / ${adj(g,c,"M","cost")/1e3:.0f}K</span></td>'
               f'<td><b>{U["ama"]:.0f}%</b> <span class=m2>/ {C["ama"]:.0f}% / {M["ama"]:.0f}%</span></td></tr>')
-    return ('<table class="dm"><thead><tr><th>Hospital group</th><th>Uninsured stays</th><th>Days per stay<br>uninsured / commercial / Medicaid</th>'
+    return ('<table class="dm"><thead><tr><th>Hospital group</th><th>Stays (n)<br>uninsured / commercial / Medicaid</th><th>Days per stay<br>uninsured / commercial / Medicaid</th>'
             '<th>Cost per stay<br>uninsured / commercial / Medicaid</th><th>Left against medical advice<br>uninsured / commercial / Medicaid</th></tr></thead><tbody>'+trs+'</tbody></table>')
 def gap(g,c): return 100*(CG[f'{g}|{c}|U']['lratio']/CG[f'{g}|{c}|C']['lratio']-1)
 def ctiles(c):
@@ -126,7 +128,7 @@ def ctiles(c):
             f'<div class="tn">uninsured stays vs commercial, same severity</div></div>')
     return t+'</div>'
 def crows(L):
-    return [dict(name=h['name'],g=h['g'],v=h['ddays'],label=f'{h["ddays"]:+.1f} days <tspan class="muted">({h["nu"]} stays) · left early {h["amau"]:.0f}% vs {h["amac"]:.0f}%</tspan>') for h in L]
+    return [dict(name=h['name'],g=h['g'],v=h['ddays'],label=f'{h["ddays"]:+.1f} days <tspan class="muted">n={h["nu"]}/{h["nc"]} · left early {h["amau"]:.0f}% vs {h["amac"]:.0f}%</tspan>') for h in L]
 
 # ---- page 1 summary
 uf_t,us_t=T['uf'],T['us']
@@ -134,9 +136,9 @@ ex_within=sum(h['us']-h['uf']*h['i_s']/h['i_f'] for h in H if h['g']=='hh' and h
 ex_city=G['hh']['us']-T['us']*G['hh']['i_s']/T['i_s']
 cps=G['hh']['us_cost']/G['hh']['us']; lo,hi=sorted([ex_within,ex_city])
 tiles=(f'<div class="tiles t4">'
- f'<div class="tile hh"><div class="tl">Uninsured fracture first stays at H+H</div><div class="tv">{pct(G["hh"]["uf"],uf_t):.0f}%</div><div class="tn">2018 to 2024</div></div>'
+ f'<div class="tile hh"><div class="tl">Uninsured fracture first stays at H+H</div><div class="tv">{pct(G["hh"]["uf"],uf_t):.0f}%</div><div class="tn">{G["hh"]["uf"]:,.0f} of {uf_t:,.0f}, 2018 to 2024</div></div>'
  f'<div class="tile hh bench"><div class="tl">Uninsured fracture follow-up stays at H+H</div><div class="tv">{pct(G["hh"]["us"],us_t):.0f}%</div><div class="tn">{G["hh"]["us"]:.0f} of {us_t:.0f}; insured patients: {pct(G["hh"]["i_s"],T["i_s"]):.0f}%</div></div>'
- f'<div class="tile sn"><div class="tl">Uninsured diabetes, heart failure and COPD stays, other safety net</div><div class="tv">{-gap("sn","ALL"):.0f}% shorter</div><div class="tn">than commercial, same severity; {-gap("other","ALL"):.0f}% at not safety net; H+H {gap("hh","ALL"):+.0f}%</div></div>'
+ f'<div class="tile sn"><div class="tl">Uninsured diabetes, heart failure and COPD stays, other safety net</div><div class="tv">{-gap("sn","ALL"):.0f}% shorter</div><div class="tn">than commercial, same severity; {-gap("other","ALL"):.0f}% at not safety net; H+H {gap("hh","ALL"):+.0f}%. n = {SC["ALL"]["scope_uninsured"]:,} uninsured, {SC["ALL"]["scope_commercial"]:,} commercial</div></div>'
  f'<div class="tile hh"><div class="tl">Cost of uninsured fracture follow-up stays at H+H</div><div class="tv">{money(G["hh"]["us_cost"])}</div><div class="tn">2018 to 2024; {money(lo*cps)} to {money(hi*cps)} above the insured pattern</div></div>'
  '</div>')
 policy=[('Public health monitoring','helps policymakers identify solutions.'),
@@ -145,12 +147,15 @@ policy=[('Public health monitoring','helps policymakers identify solutions.'),
  ('Providers','shows where there are opportunities for better longitudinal care.')]
 pol=('<div class="pol"><h3>Potential policy avenues</h3><p class="polintro">We already know that care in NYC is highly fragmented and segregated. Where this work can help:</p><ol>'
      +''.join(f'<li><b>{a}:</b> {b}</li>' for a,b in policy)+'</ol></div>')
+scale=(f'<p class="scale"><b>How many stays (all payers, ages 18 to 69).</b> Fractures, 2018 to 2024: {(T['uf']+T['i_f']+T['mf']+T['o_f']):,.0f} first stays and {(T['us']+T['i_s']+T['ms']+T['o_s']):,.0f} follow-up stays; '
+       f'{T["uf"]:,.0f} and {T["us"]:,.0f} of them uninsured. Diabetes, heart failure and COPD admitted through the ED, 2022 to 2024: {SC["ALL"]["scope_all_payers"]:,} stays; '
+       f'{SC["ALL"]["scope_uninsured"]:,} of them uninsured ({SC["ALL"]["all_ages_all_admissions"]:,} at all ages). Uninsured stays are a small slice: see notes page.</p>')
 payers=[('Uninsured','uf','us'),('Medicaid and commercial','i_f','i_s'),('Medicare','mf','ms')]
-prow=[dict(name=n,a=pct(G['hh'][a],T[a]),b=pct(G['hh'][b],T[b]),alab=f'{pct(G["hh"][a],T[a]):.0f}% first stays',blab=f'{pct(G["hh"][b],T[b]):.0f}% follow-up stays') for n,a,b in payers]
+prow=[dict(name=n,a=pct(G['hh'][a],T[a]),b=pct(G['hh'][b],T[b]),alab=f'{pct(G["hh"][a],T[a]):.0f}% of {T[a]:,.0f} first stays',blab=f'{pct(G["hh"][b],T[b]):.0f}% of {T[b]:,.0f} follow-up stays') for n,a,b in payers]
 leg2='<div class="legend"><span><i style="background:#a9c9ef"></i>First fracture stays at H+H</span><span><i style="background:#257de0"></i>Follow-up fracture stays at H+H</span></div>'
 p1=page('NYC hospitals, 2018 to 2024','Patient Redirection and Hospital Business Practices: Initial Look at Public Data',
  'Do uninsured patients get their follow-up hospital care somewhere other than where they were first treated, and do they get shorter stays?',
- tiles+pol+'<h3>Share of fracture stays at H+H, by payer</h3>'+leg2+pair(prow,RH=38),1)
+ scale+tiles+pol+'<h3>Share of fracture stays at H+H, by payer</h3>'+leg2+pair(prow,RH=38),1)
 
 # ---- page 2 fractures by hospital
 hs=[h for h in H if h['uf']>=20]; hs.sort(key=lambda h:-(h['us']/h['uf']))
@@ -158,15 +163,20 @@ rows=[dict(name=h['name'],g=h['g'],v=100*h['us']/h['uf'],marker=100*h['i_s']/h['
           label=f'{100*h["us"]/h["uf"]:.0f} <tspan class="muted">({h["us"]:.0f} of {h["uf"]:.0f}) · insured {100*h["i_s"]/h["i_f"]:.0f}</tspan>') for h in hs]
 p2=page('Fractures by hospital, 2018 to 2024',
  'Jacobi and Elmhurst take far more uninsured follow-up stays than their own first stays predict',
- 'Uninsured follow-up stays per 100 uninsured first stays. Black tick: the same rate for Medicaid and commercial patients. Hospitals with 20 or more uninsured first stays.',
+ 'Uninsured follow-up stays per 100 uninsured first stays; labels show follow-up of first stays at that hospital. Black tick: the same rate for Medicaid and commercial patients. Hospitals with 20 or more uninsured first stays. '
+ f'<b>n = {T["uf"]:,.0f} uninsured first stays and {T["us"]:,.0f} uninsured follow-up stays citywide</b>; Medicaid and commercial: {T["i_f"]:,.0f} and {T["i_s"]:,.0f}.',
  legend_groups()+hbar(rows,40,ticks=[0,10,20,30,40],LW=210),2)
 
 # ---- pages 3 to 6 conditions
 SUBH=('Bars: uninsured minus commercial days per stay at the same hospital, adjusted for severity. '
-      'Labels: uninsured stays, and the share of uninsured vs commercial patients who left against medical advice.')
+      'Labels: n = uninsured/commercial stays at that hospital, and the share of uninsured vs commercial patients who left against medical advice.')
+def nline(c):
+    x=SC[c]
+    return (f' <b>n = {x["scope_uninsured"]:,} uninsured, {x["scope_commercial"]:,} commercial and {x["scope_medicaid"]:,} Medicaid stays</b> '
+            f'({x["scope_all_payers"]:,} all payers, ages 18 to 69; {x["all_ages_all_admissions"]:,} at all ages and all admission types).')
 p3=page('ED admissions, 2022 to 2024 · all three conditions',
  'Outside H+H, uninsured patients have shorter stays than commercial patients of the same severity',
- SUBH+' Hospitals with 20 or more uninsured stays.',
+ SUBH+' Hospitals with 20 or more uninsured stays.'+nline('ALL'),
  ctiles('ALL')+legend_groups()+div(crows(ch['hosp']))+'<h3>By hospital group, severity-adjusted</h3>'+gtable('ALL'),3)
 def condpage(c,n,title):
     L=ch['hc'][c]
@@ -174,7 +184,7 @@ def condpage(c,n,title):
     if L: body+='<h3>By hospital</h3>'+legend_groups()+div(crows(L))
     else: body+='<p class="note">No hospital had 10 or more uninsured and 10 or more commercial COPD stays, so this page shows hospital groups only.</p>'
     sub=SUBH+' Hospitals with 10 or more uninsured and 10 or more commercial stays.' if L else 'Severity-adjusted days, cost and leaving against medical advice, by hospital group.'
-    return page(f'ED admissions, 2022 to 2024 · {CN[c]}',title,sub,body,n)
+    return page(f'ED admissions, 2022 to 2024 · {CN[c]}',title,sub+nline(c),body,n)
 p4=condpage('DM',4,'Diabetes: uninsured stays are shorter at other safety-net and private hospitals, longer at H+H')
 p5=condpage('HF',5,'Heart failure: uninsured stays are shorter outside H+H, and uninsured patients leave early more often')
 p6=condpage('COPD',6,'COPD: uninsured stays are shorter outside H+H, on small numbers')
@@ -192,7 +202,7 @@ readm=('<div class="gap"><b>Readmissions.</b> The public SPARCS file has no pati
  '<b>(3)</b> NYSDOH potentially preventable readmission rates by hospital, all payers combined.</div>')
 p7=page('Costs, 2018 to 2024, and readmissions',
  f'Uninsured fracture follow-up stays at H+H cost about {money(G["hh"]["us_cost"])} over seven years',
- 'Cost of uninsured fracture follow-up stays by hospital, top 12. Cost method: notes page.',
+ f'Cost of uninsured fracture follow-up stays by hospital, top 12. <b>n = {T["us"]:,.0f} uninsured follow-up stays citywide, {G["hh"]["us"]:,.0f} at H+H.</b> Cost method: notes page.',
  ct+legend_groups()+hbar(crow2,3.5,ticks=[0,1,2,3],fmt=lambda v:f'${v:.0f}M',LW=210)+readm,7)
 
 # ---- page 8 notes
@@ -217,7 +227,8 @@ Claude ran every query through the GrayTrail connector, which gives read-only SQ
 The cost above the insured pattern is the number of extra uninsured follow-up stays at H+H, times the average cost of an uninsured follow-up stay at H+H ({money(cps)}). Extra stays are counted two ways: against each H+H hospital's own insured follow-up rate ({ex_within:.0f}), and against H+H's citywide share of insured follow-up stays ({ex_city:.0f}).</p>
 <h3>Limits</h3>
 <ul><li>Counts are stays, not people. The file cannot show that a follow-up stay belongs to the same person as a first stay elsewhere.</li>
-<li>Insurance is recorded at discharge, so some patients counted as uninsured may have been enrolled later, and the reverse.</li>
+<li><b>Uninsured stays are a small slice.</b> Self-pay is {pct(T["uf"],(T['uf']+T['i_f']+T['mf']+T['o_f'])):.1f}% of fracture first stays and {pct(SC["ALL"]["scope_uninsured"],SC["ALL"]["scope_all_payers"]):.1f}% of the diabetes, heart failure and COPD admissions here. Insurance is recorded at discharge, and many patients who arrive uninsured are enrolled in Medicaid during the stay and recorded as Medicaid. Self-pay therefore undercounts patients who arrived uninsured.</li>
+<li><b>Inpatient stays only.</b> The public file has hospital admissions only. Most fracture care, including emergency visits without admission and clinic follow-up, is not in it, and neither are the many admissions where these conditions are a secondary diagnosis.</li>
 <li>Uninsured counts at single hospitals are small, and a few stays can move a rate.</li>
 <li>Shorter stays can reflect early discharge, transfer or patients leaving on their own; the file does not say why.</li></ul>
 </div>'''
@@ -227,7 +238,7 @@ css=open('code/style.css').read()+'''
 .tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
 h3{font-size:14px;margin:12px 0 4px}
 .pol{background:#f3f5f8;border-radius:10px;padding:8px 14px;margin:4px 0 6px}.pol h3{margin:2px 0 4px}
-.polintro{margin:0 0 4px;font-size:12.5px;line-height:1.45}.pol ol{margin:0;padding-left:20px;font-size:12.5px;line-height:1.5}
+.polintro{margin:0 0 4px;font-size:12.5px;line-height:1.45}.scale{font-size:12px;line-height:1.45;color:#3a4350;background:#f7f8fa;border-left:3px solid #257de0;padding:6px 10px;margin:0 0 8px}.pol ol{margin:0;padding-left:20px;font-size:12.5px;line-height:1.5}
 .note{font-size:12.5px;color:#4d5866}
 .notes{font-size:12px;line-height:1.5}.notes p{margin:2px 0 6px}.notes ul{margin:2px 0 6px;padding-left:18px}.notes h3{margin:10px 0 2px}
 table.dm{width:100%;border-collapse:collapse;font-size:11.5px;margin:4px 0}table.dm th{text-align:left;font-size:10.5px;color:var(--muted);font-weight:600;border-bottom:1px solid #d9dde3;padding:4px 5px;vertical-align:bottom}
