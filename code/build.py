@@ -213,7 +213,7 @@ notes=f'''<div class="notes">
 Claude ran every query through the GrayTrail connector, which gives read-only SQL access to a copy of the public SPARCS discharge file. All SQL and code are at {REPO.replace("https://","")} so anyone can check and rerun them.</p>
 <h3>Data sources</h3>
 <ul><li><b>NYS SPARCS Hospital Inpatient Discharges (De-identified), 2018 to 2024</b>, NYS Department of Health, health.data.ny.gov. One row per hospital stay.</li>
-<li><b>DOHMH safety-net hospital list</b>, used to group hospitals into NYC Health + Hospitals, other safety net and not safety net.</li>
+<li><b>NYC Office of Labor Relations, Local Law 78 report on hospital prices paid by City employee health plans</b> (Milliman), calendar year 2024, City PPO allowed amounts, inpatient price as a percent of Medicare. This is a draft that has not been released, and its figures may change. Used only for the price chart on the Who carries the cost tab and story card 3.</li><li><b>DOHMH safety-net hospital list</b>, used to group hospitals into NYC Health + Hospitals, other safety net and not safety net.</li>
 <li><b>AHRQ Clinical Classifications Software Refined (CCSR)</b> categories and <b>3M APR-DRG severity of illness</b> levels, as published in SPARCS.</li></ul>
 <h3>Definitions</h3>
 <ul><li><b>Who is counted:</b> stays at hospitals in the five NYC counties. The Summary, Who goes where and Who carries the cost tabs count all ages in 2024; the other tabs count patients aged 18 to 69.</li><li><b>Heart, blood vessel and diabetes stays</b> (Summary, Who goes where, Who carries the cost): principal diagnosis in any CCSR circulatory category (CIR), or CCSR END002 or END003 (diabetes without or with complication), all admission types, 2024. COPD (RSP008) is counted separately.</li><li><b>Medicaid and Medicare</b> are the primary payer recorded as Medicaid or Medicare, including their managed care plans. Other payers, such as workers' compensation and other government programs, are shown as other payer.</li>
@@ -290,6 +290,10 @@ UMT=sum(umcost(g) for g in GR)
 def bn(x): return f'${x/1e9:.2f}B' if x>=1e9 else money(x)
 
 
+# ---- City PPO hospital prices, from an unpublished DRAFT report (figures may change)
+LL=list(csv.DictReader(open('data/city_ppo_inpatient_price_pct_medicare_2024_DRAFT.csv')))
+NYP=next(r['ip'] for r in LL if r['name'].startswith('NewYork'))
+
 # ---- Summary tab
 vol=(f'<div class="vol"><div class="vt"><div class="vn">{allN:,}</div><div class="vl">hospital stays in NYC in 2024 for these conditions alone</div></div>'
  f'<div class="vt"><div class="vn">{cmN:,}</div><div class="vl">heart, blood vessel and diabetes stays</div></div>'
@@ -301,8 +305,8 @@ cards=[
  ('where','2','Commercially insured patients go elsewhere',f'{sh(CM,"CM","other","C"):.0f}%',
   f'of commercially insured heart and diabetes stays are at hospitals outside the safety net, which have {sh(CM,"CM","other"):.0f}% of all such stays. Fractures: {sh(FR,"f","other","C"):.0f}% of commercial first stays, vs {sh(FR,"f","other"):.0f}% of all.'),
  ('money','3','Commercial insurance is where hospitals make money',
-  f'{pct(cn("other"),alln("other")):.0f}% vs {pct(cn("hh"),alln("hh")):.0f}%',
-  (f'of stays are commercially insured at hospitals outside the safety net, vs H+H. Public SPARCS data has no payment amounts; commercial price data would show the margin directly.')),
+  f'{NYP}%',
+  'of Medicare is what the City employee PPO paid NewYork-Presbyterian for inpatient care in 2024, vs 37% to 68% at H+H hospitals (draft report, figures may change).'),
  ('money','4','The cost of uninsured and Medicaid care falls on the safety net',bn(umcost('hh')+umcost('sn')),
   f'hospital cost of uninsured and Medicaid stays at H+H and other safety-net hospitals in 2024 ({pct(umcost("hh")+umcost("sn"),UMT):.0f}% of the citywide {bn(UMT)}), these conditions only.'),
 ]
@@ -333,10 +337,11 @@ ctab=('<table class="dm"><thead><tr><th>Hospital group</th><th>All stays (n)</th
 umrows=[dict(name=GN[g],g=g,v=umcost(g)/1e6,label=f'{bn(umcost(g))} <tspan class="muted">n = {umn(g):,} stays</tspan>') for g in GR]
 crows3=[dict(name=GN[g],g=g,v=ccost(g)/1e6,label=f'{bn(ccost(g))} <tspan class="muted">n = {cn(g):,} stays</tspan>') for g in GR]
 vmax=max(max(umcost(g),ccost(g)) for g in GR)/1e6*1.02
-price=''
-if True:
-    price=('<div class="gap"><b>What commercial plans pay.</b> The public SPARCS file records hospital costs, not what insurers pay, so it cannot show the margin on commercial patients. '
-           'Hospital price data, such as the negotiated prices hospitals post under federal price transparency rules, would show it directly and can be added.</div>')
+prow=[dict(name=r['name'],g=r['g'],v=int(r['ip']),label=f'{r["ip"]}% <tspan class="muted">'+(f'n = {int(r["admits"]):,} admits · ${int(r["pa"]):,} per admit' if r['admits'] else 'admits not shown (under 25)')+'</tspan>') for r in LL]
+price=('<div class="draft"><h3>What the City employee PPO paid each NYC hospital for inpatient care, 2024, as a percent of Medicare</h3>'
+ '<p class="dn"><b>Draft figures that may change.</b> Source: Milliman for the NYC Office of Labor Relations, Local Law 78 report on City employee health plan hospital prices (draft, not yet released), City PPO allowed amounts. '
+ 'Dashed line: Medicare (100%). Across all hospitals the PPO paid 237% of Medicare ($41,073 per admit, n = 38,043 admits). Hospitals are grouped by the main campus of each Medicare provider number; some provider numbers cover several campuses.</p>'
+ +GL+hbar(prow,360,ticks=[0,100,200,300],fmt=lambda v:f'{v:.0f}%',ref=100,LW=210)+'</div>')
 p_money=page('Who carries the cost, 2024, all ages',
  f'Safety-net hospitals carry {bn(umcost("hh")+umcost("sn"))} of the {bn(UMT)} cost of uninsured and Medicaid stays',
  'Heart, blood vessel and diabetes, COPD and fracture stays together. Cost is each stay\'s billed charges times the hospital\'s cost-to-charge ratio (Notes tab): what the hospital spent, not what anyone paid.',
@@ -369,7 +374,7 @@ css+='''
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;flex-wrap:wrap;justify-content:center;background:#0f2a4a;padding:8px 10px}
 .tabs a{color:#cfe0f5;text-decoration:none;font-size:13px;font-weight:600;padding:7px 12px;border-radius:7px}
 .tabs a:hover{background:#1d3d63;color:#fff}.tabs a.on{background:#fff;color:#0f2a4a}
-.panel .page{min-height:0}.panel{scroll-margin-top:60px}
+.panel .page{min-height:0}.draft{margin-top:12px;border:2px dashed #c4501b;border-radius:10px;padding:8px 12px}.draft h3{margin-top:2px}.dn{font-size:11.5px;color:#5b3a1e;line-height:1.45;margin:0 0 6px}.panel{scroll-margin-top:60px}
 .lede{font-size:15px;line-height:1.5;margin:2px 0 10px;color:#1f2933}
 .vol{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;margin:0 0 10px}
 .vt{background:#0f2a4a;color:#fff;border-radius:10px;padding:10px 12px}.vt:first-child{background:#14181f}

@@ -1,0 +1,22 @@
+g,name,ip,admits,pa
+hh,Kings County,37,,
+hh,Bellevue,63,,
+hh,Elmhurst,66,,
+hh,Jacobi,68,,
+sn,Brookdale,83,,
+sn,Mount Sinai Beth Israel,115,,
+sn,Richmond University,118,1327,14648
+sn,Brooklyn Hospital Center,179,215,29451
+sn,Maimonides,198,602,46514
+sn,Maimonides Midwood,244,,
+sn,NYP Queens,299,446,45103
+sn,Montefiore Medical Center,347,1125,92160
+other,Mount Sinai West,159,771,28273
+other,Mount Sinai Hospital,185,1000,59516
+other,Hospital for Special Surgery,220,167,77044
+other,NYU Langone Hospitals,234,3641,50025
+other,Long Island Jewish,268,3154,42450
+other,Staten Island University,276,1817,42098
+other,Lenox Hill,286,702,56246
+other,Memorial Sloan Kettering,286,599,52767
+other,NewYork-Presbyterian Hospital,307,4058,69400
