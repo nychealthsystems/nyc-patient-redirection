@@ -139,13 +139,12 @@ tiles=(f'<div class="tiles t4">'
  f'<div class="tile sn"><div class="tl">Uninsured diabetes, heart failure and COPD stays, other safety net</div><div class="tv">{-gap("sn","ALL"):.0f}% shorter</div><div class="tn">than commercial, same severity; {-gap("other","ALL"):.0f}% at not safety net; H+H {gap("hh","ALL"):+.0f}%</div></div>'
  f'<div class="tile hh"><div class="tl">Cost of uninsured fracture follow-up stays at H+H</div><div class="tv">{money(G["hh"]["us_cost"])}</div><div class="tn">2018 to 2024; {money(lo*cps)} to {money(hi*cps)} above the insured pattern</div></div>'
  '</div>')
-policy=[('Attorney General referral','through the City\'s yearly report on hospital business practices.'),
- ('Financial assistance law','make clear it covers follow-up care for patients a hospital treated, not only emergencies.'),
- ('Indigent care pool','tie payments to hospitals providing follow-up care to uninsured patients.'),
- ('Nonprofit tax exemption','set redirection against the charity care hospitals report to the IRS.'),
- ('Discharge standards','ask NYSDOH to require a named follow-up place regardless of insurance.'),
- ('Hospital scorecard','add a redirection measure to by-hospital reporting.')]
-pol='<div class="pol"><h3>Potential policy avenues</h3><ol>'+''.join(f'<li><b>{a}:</b> {b}</li>' for a,b in policy)+'</ol></div>'
+policy=[('Public health monitoring','helps policymakers identify solutions.'),
+ ('Health finance','points to ways payment can shape the incentives behind hospital admission and discharge decisions.'),
+ ('Legislation','informs new laws that increase patient protections.'),
+ ('Providers','shows where there are opportunities for better longitudinal care.')]
+pol=('<div class="pol"><h3>Potential policy avenues</h3><p class="polintro">We already know that care in NYC is highly fragmented and segregated. Where this work can help:</p><ol>'
+     +''.join(f'<li><b>{a}:</b> {b}</li>' for a,b in policy)+'</ol></div>')
 payers=[('Uninsured','uf','us'),('Medicaid and commercial','i_f','i_s'),('Medicare','mf','ms')]
 prow=[dict(name=n,a=pct(G['hh'][a],T[a]),b=pct(G['hh'][b],T[b]),alab=f'{pct(G["hh"][a],T[a]):.0f}% first stays',blab=f'{pct(G["hh"][b],T[b]):.0f}% follow-up stays') for n,a,b in payers]
 leg2='<div class="legend"><span><i style="background:#a9c9ef"></i>First fracture stays at H+H</span><span><i style="background:#257de0"></i>Follow-up fracture stays at H+H</span></div>'
@@ -228,7 +227,7 @@ css=open('code/style.css').read()+'''
 .tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
 h3{font-size:14px;margin:12px 0 4px}
 .pol{background:#f3f5f8;border-radius:10px;padding:8px 14px;margin:4px 0 6px}.pol h3{margin:2px 0 4px}
-.pol ol{margin:0;padding-left:20px;font-size:12.5px;line-height:1.5}
+.polintro{margin:0 0 4px;font-size:12.5px;line-height:1.45}.pol ol{margin:0;padding-left:20px;font-size:12.5px;line-height:1.5}
 .note{font-size:12.5px;color:#4d5866}
 .notes{font-size:12px;line-height:1.5}.notes p{margin:2px 0 6px}.notes ul{margin:2px 0 6px;padding-left:18px}.notes h3{margin:10px 0 2px}
 table.dm{width:100%;border-collapse:collapse;font-size:11.5px;margin:4px 0}table.dm th{text-align:left;font-size:10.5px;color:var(--muted);font-weight:600;border-bottom:1px solid #d9dde3;padding:4px 5px;vertical-align:bottom}
