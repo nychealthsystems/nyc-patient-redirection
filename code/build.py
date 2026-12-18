@@ -96,7 +96,7 @@ CN={'ALL':'Diabetes, heart failure and COPD combined','DM':'Diabetes with compli
 
 REPO='https://github.com/nychealthsystems/nyc-patient-redirection'
 SRC=('<p class="src">Source: NYS SPARCS de-identified inpatient discharges, NYC hospitals, ages 18 to 69. Uninsured means the primary payer is self-pay. '
-     'Hospital groups follow the DOHMH safety-net hospital list. Methods, code and notes: last page and '+REPO.replace('https://','')+'.</p>')
+     'Hospital groups follow the DOHMH safety-net hospital list. For insights generation only; not an official report. Methods, code and notes: last page and '+REPO.replace('https://','')+'.</p>')
 CAV='<p><b>Read with care:</b> counts are hospital stays, not people. Insurance is as recorded at discharge. Uninsured numbers at single hospitals are small.</p>'
 NP=8
 def page(kicker,title,sub,body,n,foot=True):
@@ -199,7 +199,8 @@ p7=page('Costs, 2018 to 2024, and readmissions',
 # ---- page 8 notes
 notes=f'''<div class="notes">
 <h3>How this was made</h3>
-<p>Claude, Anthropic's AI model, did the analysis, wrote the code and drafted these pages in Claude Duet, an Anthropic app, at the direction of NYC Health Department staff.
+<p><b>This is an exploratory analysis, done purely to generate insights. It is not an official report, finding or position.</b></p>
+<p>Claude, Anthropic's AI model, did the analysis, wrote the code and drafted these pages in Claude Duet, an Anthropic app.
 Claude ran every query through the GrayTrail connector, which gives read-only SQL access to a copy of the public SPARCS discharge file. All SQL and code are at {REPO.replace("https://","")} so anyone can check and rerun them.</p>
 <h3>Data sources</h3>
 <ul><li><b>NYS SPARCS Hospital Inpatient Discharges (De-identified), 2018 to 2024</b>, NYS Department of Health, health.data.ny.gov. One row per hospital stay.</li>

@@ -4,6 +4,8 @@ An initial look, from public hospital discharge data, at whether New York City h
 patients elsewhere for follow-up care, and whether uninsured patients get shorter hospital stays than
 commercially insured patients with the same severity of illness.
 
+> **This is an exploratory analysis, done purely to generate insights. It is not an official report, finding or position.**
+
 **Dashboard:** `index.html` (eight letter-size pages). The last page explains methods, data sources
 and limits.
 
@@ -21,7 +23,7 @@ and limits.
 ## How this was made
 
 Claude, Anthropic's AI model, did the analysis, wrote the code and drafted the pages in Claude Duet,
-an Anthropic app, at the direction of NYC Health Department staff. Claude ran every query through the
+an Anthropic app. Claude ran every query through the
 GrayTrail connector, which gives read-only SQL access to a copy of the public SPARCS discharge file.
 
 ## Data sources
