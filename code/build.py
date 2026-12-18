@@ -339,7 +339,7 @@ if True:
            'Hospital price data, such as the negotiated prices hospitals post under federal price transparency rules, would show it directly and can be added.</div>')
 p_money=page('Who carries the cost, 2024, all ages',
  f'Safety-net hospitals carry {bn(umcost("hh")+umcost("sn"))} of the {bn(UMT)} cost of uninsured and Medicaid stays',
- 'Heart, blood vessel and diabetes, COPD and fracture stays together. Cost is each stay\'s billed charges times the hospital\'s cost-to-charge ratio (notes tab): what the hospital spent, not what anyone paid.',
+ 'Heart, blood vessel and diabetes, COPD and fracture stays together. Cost is each stay\'s billed charges times the hospital\'s cost-to-charge ratio (Notes tab): what the hospital spent, not what anyone paid.',
  PL+'<h3>Payer mix of these stays at each hospital group</h3>'+stack(mix_rows({**{(g,'X',p):[n(CM,'CM',g,p)+n(CM,'COPD',g,p)+n(FR,'f',g,p)+n(FR,'s',g,p),0] for g in GR for p in PY}},'X'),segcol=PCOL,segname=PN)+
  '<h3>Hospital cost of uninsured and Medicaid stays</h3>'+hbar(umrows,vmax,ticks=[0,200,400,600],fmt=lambda v:f'${v:,.0f}M',LW=210)+
  '<h3>Hospital cost of commercially insured stays</h3>'+hbar(crows3,vmax,ticks=[0,200,400,600],fmt=lambda v:f'${v:,.0f}M',LW=210)+
@@ -364,12 +364,12 @@ js='''<script>(function(){var ids=[].map.call(document.querySelectorAll('.panel'
 function show(){var h=(location.hash||'#summary').slice(1);if(ids.indexOf(h)<0)h='summary';
 document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!==h});
 document.querySelectorAll('.tabs a').forEach(function(a){a.classList.toggle('on',a.dataset.t===h)});window.scrollTo(0,0);}
-window.addEventListener('hashchange',show);show();})();</script>'''
+window.addEventListener('hashchange',show);show();window.addEventListener('load',function(){setTimeout(function(){window.scrollTo(0,0)},0)});})();</script>'''
 css+='''
 .tabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;flex-wrap:wrap;justify-content:center;background:#0f2a4a;padding:8px 10px}
 .tabs a{color:#cfe0f5;text-decoration:none;font-size:13px;font-weight:600;padding:7px 12px;border-radius:7px}
 .tabs a:hover{background:#1d3d63;color:#fff}.tabs a.on{background:#fff;color:#0f2a4a}
-.panel .page{min-height:0}
+.panel .page{min-height:0}.panel{scroll-margin-top:60px}
 .lede{font-size:15px;line-height:1.5;margin:2px 0 10px;color:#1f2933}
 .vol{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;margin:0 0 10px}
 .vt{background:#0f2a4a;color:#fff;border-radius:10px;padding:10px 12px}.vt:first-child{background:#14181f}
