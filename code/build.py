@@ -206,6 +206,8 @@ p7=page('Costs, 2018 to 2024, and readmissions',
  ct+legend_groups()+hbar(crow2,3.5,ticks=[0,1,2,3],fmt=lambda v:f'${v:.0f}M',LW=210)+readm,7)
 
 # ---- page 8 notes
+ACR=list(csv.DictReader(open('data/all_cause_stays_by_group_2024.csv')))
+ACN=sum(int(r['n']) for r in ACR); ACNB=sum(int(r['newborn']) for r in ACR)
 notes=f'''<div class="notes">
 <p class="prelude">The key to leveraging AI tools for public health is a deep human understanding of the issue, gained through clinical or other practice, talking to people, providing services, reading deeply. Understanding the data sources through direct source material reading. Then guiding the AI tools specifically and iterating on how to visualize the data. Ultimately for finalizing rigorous data checking. Public health can apply AI tools responsibly to learn from the data to guide decisions and programs and tell more timely stories in the public domain.</p>
 <h3>How this was made</h3>
@@ -217,7 +219,7 @@ Claude ran every query through the GrayTrail connector, which gives read-only SQ
 <li><b><a href="https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcare-accountability-report-2026.pdf">NYC Health Department, 2026 Healthcare Accountability Report</a></b>, Milliman's analysis of City employee health plan claims for the NYC Office of Labor Relations under Local Law 78: calendar year 2024, City PPO allowed amounts, inpatient price as a percent of Medicare. Used only for the price chart on the Who carries the cost tab and story card 3. The figures were taken from Milliman's calendar year 2023 to 2025 tables as loaded in the GrayTrail Accountability connector, where they are labeled as a draft source. A few figures may differ slightly from the published report.</li><li><b>DOHMH safety-net hospital list</b>, used to group hospitals into NYC Health + Hospitals, other safety net and not safety net.</li>
 <li><b>AHRQ Clinical Classifications Software Refined (CCSR)</b> categories and <b>3M APR-DRG severity of illness</b> levels, as published in SPARCS.</li></ul>
 <h3>Definitions</h3>
-<ul><li><b>Who is counted:</b> stays at hospitals in the five NYC counties. The Summary, Who goes where and Who carries the cost tabs count all ages in 2024; the other tabs count patients aged 18 to 69.</li><li><b>Heart, blood vessel and diabetes stays</b> (Summary, Who goes where, Who carries the cost): principal diagnosis in any CCSR circulatory category (CIR), or CCSR END002 or END003 (diabetes without or with complication), all admission types, 2024. COPD (RSP008) is counted separately.</li><li><b>Medicaid and Medicare</b> are the primary payer recorded as Medicaid or Medicare, including their managed care plans. Other payers, such as workers' compensation and other government programs, are shown as other payer.</li>
+<ul><li><b>Who is counted:</b> stays at hospitals in the five NYC counties. The Summary, Who goes where and Who carries the cost tabs count all ages in 2024; the other tabs count patients aged 18 to 69.</li><li><b>All stays</b> (Summary): every stay at a hospital in the five NYC counties in 2024, all causes, all ages and admission types, {ACN:,} in all, including {ACNB:,} newborn stays.</li><li><b>Heart, blood vessel and diabetes stays</b> (Summary, Who goes where, Who carries the cost): principal diagnosis in any CCSR circulatory category (CIR), or CCSR END002 or END003 (diabetes without or with complication), all admission types, 2024. COPD (RSP008) is counted separately.</li><li><b>Medicaid and Medicare</b> are the primary payer recorded as Medicaid or Medicare, including their managed care plans. Other payers, such as workers' compensation and other government programs, are shown as other payer.</li>
 <li><b>Payer:</b> the primary expected payer at discharge. Uninsured = Self-Pay. Commercial = Private Health Insurance or Blue Cross/Blue Shield.</li>
 <li><b>Fracture first stay:</b> principal diagnosis CCSR INJ001 to INJ006 (fracture, initial encounter). <b>Follow-up stay:</b> INJ038 to INJ043 (fracture, subsequent encounter), 2018 to 2024.</li>
 <li><b>Chronic conditions:</b> principal diagnosis CCSR END003 (diabetes with complication), CIR019 (heart failure) or RSP008 (COPD), admitted through the emergency department, 2022 to 2024.</li>
@@ -296,7 +298,7 @@ LL=list(csv.DictReader(open('data/city_ppo_inpatient_price_pct_medicare_2024.csv
 NYP=next(r['ip'] for r in LL if r['name'].startswith('NewYork'))
 
 # ---- Summary tab
-vol=(f'<div class="vol"><div class="vt"><div class="vn">{allN:,}</div><div class="vl">hospital stays in NYC in 2024 for these conditions alone</div></div>'
+vol=(f'<div class="vol"><div class="vt"><div class="vn">{allN:,}</div><div class="vl">hospital stays in NYC in 2024 for these conditions alone, {allN/ACN*100:.0f}% of all {ACN:,} stays</div></div>'
  f'<div class="vt"><div class="vn">{cmN:,}</div><div class="vl">heart, blood vessel and diabetes stays</div></div>'
  f'<div class="vt"><div class="vn">{frN+fsN:,}</div><div class="vl">fracture stays ({frN:,} first, {fsN:,} follow-up)</div></div>'
  f'<div class="vt"><div class="vn">{copdN:,}</div><div class="vl">COPD stays</div></div></div>')
