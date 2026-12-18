@@ -7,8 +7,16 @@ TXT={'hh':'#1b64b8','sn':'#00745d','other':'#4d5866'}
 GN={'hh':'NYC Health + Hospitals','sn':'Other safety net','other':'Not safety net'}
 e=html.escape
 def pct(a,b): return 100*a/b if b else 0
+def sig2(x):
+    # Round to 2 significant figures, the site's rule for dollar amounts and headline counts.
+    import math
+    return round(x, 1-int(math.floor(math.log10(abs(x))))) if x else 0
 def money(x):
-    return f'${x/1e6:.1f}M' if x>=1e6 else f'${x/1e3:.0f}K'
+    v=sig2(x)
+    for d,u in ((1e9,'B'),(1e6,'M'),(1e3,'K')):
+        if abs(v)>=d: return f'${v/d:g}{u}'
+    return f'${v:g}'
+def cnt(x): return f'{int(sig2(x)):,}'
 
 # ---------- chart helpers ----------
 def hbar(rows, vmax, W=720, LW=230, RH=24, ticks=None, fmt=lambda v:f'{v:.0f}', ref=None, reflab=None):
@@ -231,7 +239,7 @@ Claude ran every query through the GrayTrail connector, which gives read-only SQ
 The cost above the insured pattern is the number of extra uninsured follow-up stays at H+H, times the average cost of an uninsured follow-up stay at H+H ({money(cps)}). Extra stays are counted two ways: against each H+H hospital's own insured follow-up rate ({ex_within:.0f}), and against H+H's citywide share of insured follow-up stays ({ex_city:.0f}).</p>
 <h3>Limits</h3>
 <ul><li>Counts are stays, not people. The file cannot show that a follow-up stay belongs to the same person as a first stay elsewhere.</li>
-<li><b>Uninsured stays are a small slice.</b> Self-pay is {pct(T["uf"],(T['uf']+T['i_f']+T['mf']+T['o_f'])):.1f}% of fracture first stays and {pct(SC["ALL"]["scope_uninsured"],SC["ALL"]["scope_all_payers"]):.1f}% of the diabetes, heart failure and COPD admissions here. Insurance is recorded at discharge, and many patients who arrive uninsured are enrolled in Medicaid during the stay and recorded as Medicaid. Self-pay therefore undercounts patients who arrived uninsured.</li>
+<li><b>Uninsured stays are a small slice.</b> Self-pay is {pct(T["uf"],(T['uf']+T['i_f']+T['mf']+T['o_f'])):.0f}% of fracture first stays and {pct(SC["ALL"]["scope_uninsured"],SC["ALL"]["scope_all_payers"]):.0f}% of the diabetes, heart failure and COPD admissions here. Insurance is recorded at discharge, and many patients who arrive uninsured are enrolled in Medicaid during the stay and recorded as Medicaid. Self-pay therefore undercounts patients who arrived uninsured.</li>
 <li><b>Inpatient stays only.</b> The public file has hospital admissions only. Most fracture care, including emergency visits without admission and clinic follow-up, is not in it, and neither are the many admissions where these conditions are a secondary diagnosis.</li>
 <li>Uninsured counts at single hospitals are small, and a few stays can move a rate.</li>
 <li>Shorter stays can reflect early discharge, transfer or patients leaving on their own; the file does not say why.</li></ul>
@@ -291,7 +299,7 @@ def alln(g): return n(CM,'CM',g)+n(CM,'COPD',g)+n(FR,'f',g)+n(FR,'s',g)
 def ccost(g): return c(CM,'CM',g,'C')+c(CM,'COPD',g,'C')+c(FR,'f',g,'C')+c(FR,'s',g,'C')
 def cn(g): return n(CM,'CM',g,'C')+n(CM,'COPD',g,'C')+n(FR,'f',g,'C')+n(FR,'s',g,'C')
 UMT=sum(umcost(g) for g in GR)
-def bn(x): return f'${x/1e9:.2f}B' if x>=1e9 else money(x)
+def bn(x): return money(x)
 
 
 # ---- City PPO hospital prices, from the 2026 Healthcare Accountability Report (Milliman, Local Law 78)
@@ -299,10 +307,10 @@ LL=list(csv.DictReader(open('data/city_ppo_inpatient_price_pct_medicare_2024.csv
 NYP=next(r['ip'] for r in LL if r['name'].startswith('NewYork'))
 
 # ---- Summary tab
-vol=(f'<div class="vol"><div class="vt"><div class="vn">{aALL:,}</div><div class="vl">adult hospital stays in NYC in 2024 for these conditions, {aALL/ACN*100:.0f}% of all {ACN:,} adult stays outside labor and delivery</div></div>'
- f'<div class="vt"><div class="vn">{aCM:,}</div><div class="vl">heart, blood vessel and diabetes stays</div></div>'
- f'<div class="vt"><div class="vn">{aFR+aFS:,}</div><div class="vl">fracture stays ({aFR:,} first, {aFS:,} follow-up)</div></div>'
- f'<div class="vt"><div class="vn">{aCOPD:,}</div><div class="vl">COPD stays</div></div></div>')
+vol=(f'<div class="vol"><div class="vt"><div class="vn">{cnt(aALL)}</div><div class="vl">adult hospital stays in NYC in 2024 for these conditions, {aALL/ACN*100:.0f}% of all {cnt(ACN)} adult stays outside labor and delivery</div></div>'
+ f'<div class="vt"><div class="vn">{cnt(aCM)}</div><div class="vl">heart, blood vessel and diabetes stays</div></div>'
+ f'<div class="vt"><div class="vn">{cnt(aFR+aFS)}</div><div class="vl">fracture stays ({cnt(aFR)} first, {cnt(aFS)} follow-up)</div></div>'
+ f'<div class="vt"><div class="vn">{cnt(aCOPD)}</div><div class="vl">COPD stays</div></div></div>')
 cards=[
  ('where','1','Uninsured and Medicaid patients land on the safety net',f'{sf(CM,"CM",UM):.0f}%',
   f'of uninsured and Medicaid heart and diabetes stays are at H+H or other safety-net hospitals, which have {sf(CM,"CM"):.0f}% of all such stays. Fractures: {sf(FR,"f","U"):.0f}% of uninsured first stays.'),
@@ -341,10 +349,10 @@ ctab=('<table class="dm"><thead><tr><th>Hospital group</th><th>All stays (n)</th
 umrows=[dict(name=GN[g],g=g,v=umcost(g)/1e6,label=f'{bn(umcost(g))} <tspan class="muted">n = {umn(g):,} stays</tspan>') for g in GR]
 crows3=[dict(name=GN[g],g=g,v=ccost(g)/1e6,label=f'{bn(ccost(g))} <tspan class="muted">n = {cn(g):,} stays</tspan>') for g in GR]
 vmax=max(max(umcost(g),ccost(g)) for g in GR)/1e6*1.02
-prow=[dict(name=r['name'],g=r['g'],v=int(r['ip']),label=f'{r["ip"]}% <tspan class="muted">'+(f'n = {int(r["admits"]):,} admits · ${int(r["pa"]):,} per admit' if r['admits'] else 'admits not shown (under 25)')+'</tspan>') for r in LL]
+prow=[dict(name=r['name'],g=r['g'],v=int(r['ip']),label=f'{r["ip"]}% <tspan class="muted">'+(f'n = {int(r["admits"]):,} admits · {money(int(r["pa"]))} per admit' if r['admits'] else 'admits not shown (under 25)')+'</tspan>') for r in LL]
 price=('<div class="pricebox"><h3>What the City employee PPO paid each NYC hospital for inpatient care, 2024, as a percent of Medicare</h3>'
  '<p class="dn">Source: <a href="https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcare-accountability-report-2026.pdf">NYC Health Department, 2026 Healthcare Accountability Report</a> (Milliman analysis for the NYC Office of Labor Relations, Local Law 78), City PPO allowed amounts. '
- 'Dashed line: Medicare (100%). Across all hospitals the PPO paid 237% of Medicare ($41,073 per admit, n = 38,043 admits). Hospitals are grouped by the main campus of each Medicare provider number; some provider numbers cover several campuses.</p>'
+ 'Dashed line: Medicare (100%). Across all hospitals the PPO paid 237% of Medicare ($41K per admit, n = 38,043 admits). Hospitals are grouped by the main campus of each Medicare provider number; some provider numbers cover several campuses.</p>'
  +GL+hbar(prow,360,ticks=[0,100,200,300],fmt=lambda v:f'{v:.0f}%',ref=100,LW=210)+'</div>')
 p_money=page('Who carries the cost, 2024, adults',
  f'Safety-net hospitals carry {bn(umcost("hh")+umcost("sn"))} of the {bn(UMT)} cost of uninsured and Medicaid stays',
