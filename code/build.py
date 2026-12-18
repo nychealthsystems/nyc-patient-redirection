@@ -69,8 +69,8 @@ ch=json.load(open('build/chron.json'))
 CG=ch['group']
 CTm={'DM':(6.0994,29780),'HF':(6.4874,35287),'COPD':(4.5918,23149)}
 
-def div(rows, lim=3, W=720, LW=210, RH=24):
-    PW=W-LW-170; top=22; Hh=top+RH*len(rows)+8; x0=LW+PW/2
+def div(rows, lim=3, W=760, LW=180, RH=24):
+    PW=W-LW-300; top=22; Hh=top+RH*len(rows)+8; x0=LW+PW/2
     sx=lambda v: x0+PW/2*max(-lim,min(lim,v))/lim
     s=[f'<svg class="chart" viewBox="0 0 {W} {Hh}" role="img">']
     for t in range(-lim,lim+1):
