@@ -220,7 +220,7 @@ Claude ran every query through the GrayTrail connector, which gives read-only SQ
 <li><b><a href="https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcare-accountability-report-2026.pdf">NYC Health Department, 2026 Healthcare Accountability Report</a></b>, Milliman's analysis of City employee health plan claims for the NYC Office of Labor Relations under Local Law 78: calendar year 2024, City PPO allowed amounts, inpatient price as a percent of Medicare. Used only for the price chart on the Who carries the cost tab and story card 3. The figures were taken from Milliman's calendar year 2023 to 2025 tables as loaded in the GrayTrail Accountability connector, where they are labeled as a draft source. A few figures may differ slightly from the published report.</li><li><b>DOHMH safety-net hospital list</b>, used to group hospitals into NYC Health + Hospitals, other safety net and not safety net.</li>
 <li><b>AHRQ Clinical Classifications Software Refined (CCSR)</b> categories and <b>3M APR-DRG severity of illness</b> levels, as published in SPARCS.</li></ul>
 <h3>Definitions</h3>
-<ul><li><b>Who is counted:</b> stays at hospitals in the five NYC counties. The Summary, Who goes where and Who carries the cost tabs count all ages in 2024; the other tabs count patients aged 18 to 69.</li><li><b>Stay counts at the top of the Summary tab:</b> adults (18 and over) at hospitals in the five NYC counties in 2024, leaving out labor and delivery stays. Labor and delivery means a principal diagnosis in the CCSR pregnancy, childbirth and the puerperium chapter (PRG). The all-cause count is {ACN:,} stays; these conditions are {aALL:,} of them. The story cards and charts below them still count all ages.</li><li><b>Heart, blood vessel and diabetes stays</b> (Summary, Who goes where, Who carries the cost): principal diagnosis in any CCSR circulatory category (CIR), or CCSR END002 or END003 (diabetes without or with complication), all admission types, 2024. COPD (RSP008) is counted separately.</li><li><b>Medicaid and Medicare</b> are the primary payer recorded as Medicaid or Medicare, including their managed care plans. Other payers, such as workers' compensation and other government programs, are shown as other payer.</li>
+<ul><li><b>Who is counted:</b> stays at hospitals in the five NYC counties. The Summary, Who goes where and Who carries the cost tabs count adults (18 and over) in 2024, leaving out labor and delivery stays; the other tabs count patients aged 18 to 69.</li><li><b>Labor and delivery</b> means a principal diagnosis in the CCSR pregnancy, childbirth and the puerperium chapter (PRG). Leaving those out, NYC hospitals had {ACN:,} adult stays in 2024 for any cause; these conditions are {aALL:,} of them.</li><li><b>Heart, blood vessel and diabetes stays</b> (Summary, Who goes where, Who carries the cost): principal diagnosis in any CCSR circulatory category (CIR), or CCSR END002 or END003 (diabetes without or with complication), all admission types, 2024. COPD (RSP008) is counted separately.</li><li><b>Medicaid and Medicare</b> are the primary payer recorded as Medicaid or Medicare, including their managed care plans. Other payers, such as workers' compensation and other government programs, are shown as other payer.</li>
 <li><b>Payer:</b> the primary expected payer at discharge. Uninsured = Self-Pay. Commercial = Private Health Insurance or Blue Cross/Blue Shield.</li>
 <li><b>Fracture first stay:</b> principal diagnosis CCSR INJ001 to INJ006 (fracture, initial encounter). <b>Follow-up stay:</b> INJ038 to INJ043 (fracture, subsequent encounter), 2018 to 2024.</li>
 <li><b>Chronic conditions:</b> principal diagnosis CCSR END003 (diabetes with complication), CIR019 (heart failure) or RSP008 (COPD), admitted through the emergency department, 2022 to 2024.</li>
@@ -247,8 +247,8 @@ def load(fn,k):
     for r in csv.DictReader(open(fn)):
         D[(r['g'],r[k],r['p'])][0]+=int(r['n']); D[(r['g'],r[k],r['p'])][1]+=float(r['cost'])
     return D
-CM=load('data/cardiometabolic_by_group_payer_2024.csv','cond')
-FR=load('data/fractures_by_group_payer_2024_all_ages.csv','stay')
+CM=load('data/cardiometabolic_by_group_payer_2024_adults.csv','cond')
+FR=load('data/fractures_by_group_payer_2024_adults.csv','stay')
 GR=('hh','sn','other'); PY=('U','MD','C','MC','O')
 def n(D,k,g=None,p=None):
     return sum(v[0] for (gg,kk,pp),v in D.items() if kk==k and (g is None or gg==g) and (p is None or pp in (p if isinstance(p,tuple) else (p,))))
@@ -325,7 +325,7 @@ p_sum=page('NYC hospitals, 2024','Patient Redirection and Hospital Business Prac
  '<p class="note">n = stays. Read each bar across: it shows the share of that payer\'s stays at each hospital group.</p>'+pol,1)
 
 # ---- Who goes where tab
-p_where=page('Who goes where, 2024, all ages',
+p_where=page('Who goes where, 2024, adults',
  'Safety-net hospitals take most uninsured and Medicaid stays; commercially insured stays lean to hospitals outside the safety net',
  'Each bar is one payer\'s stays, split by the hospital group where they happened. Compare each payer\'s bar with the All stays bar.',
  GL+f'<h3>Heart, blood vessel and diabetes stays (n = {cmN:,})</h3>'+stack(where_rows(CM,'CM'),segcol=COL,segname=GS)+
@@ -334,7 +334,7 @@ p_where=page('Who goes where, 2024, all ages',
  f'<h3>COPD stays (n = {copdN:,})</h3>'+stack(where_rows(CM,'COPD'),segcol=COL,segname=GS),2)
 
 # ---- Who carries the cost tab
-ALLAGES=lambda p: p.replace('NYC hospitals, ages 18 to 69.','NYC hospitals, 2024, all ages.')
+ALLAGES=lambda p: p.replace('NYC hospitals, ages 18 to 69.','NYC hospitals, 2024, adults 18 and over, leaving out labor and delivery stays.')
 ctab=('<table class="dm"><thead><tr><th>Hospital group</th><th>All stays (n)</th><th>Uninsured and Medicaid stays (n)</th><th>Hospital cost of uninsured and Medicaid stays</th><th>Commercial stays (n)</th><th>Hospital cost of commercial stays</th></tr></thead><tbody>'
  +''.join(f'<tr><td style="color:{TXT[g]};font-weight:600">{GN[g]}</td><td>{alln(g):,}</td><td>{umn(g):,} <span class=m2>({pct(umn(g),alln(g)):.0f}%)</span></td><td><b>{bn(umcost(g))}</b></td><td>{cn(g):,} <span class=m2>({pct(cn(g),alln(g)):.0f}%)</span></td><td>{bn(ccost(g))}</td></tr>' for g in GR)
  +f'<tr><td><b>All NYC hospitals</b></td><td><b>{sum(alln(g) for g in GR):,}</b></td><td><b>{sum(umn(g) for g in GR):,}</b></td><td><b>{bn(UMT)}</b></td><td><b>{sum(cn(g) for g in GR):,}</b></td><td><b>{bn(sum(ccost(g) for g in GR))}</b></td></tr></tbody></table>')
@@ -346,7 +346,7 @@ price=('<div class="pricebox"><h3>What the City employee PPO paid each NYC hospi
  '<p class="dn">Source: <a href="https://www.nyc.gov/assets/doh/downloads/pdf/about/healthcare-accountability-report-2026.pdf">NYC Health Department, 2026 Healthcare Accountability Report</a> (Milliman analysis for the NYC Office of Labor Relations, Local Law 78), City PPO allowed amounts. '
  'Dashed line: Medicare (100%). Across all hospitals the PPO paid 237% of Medicare ($41,073 per admit, n = 38,043 admits). Hospitals are grouped by the main campus of each Medicare provider number; some provider numbers cover several campuses.</p>'
  +GL+hbar(prow,360,ticks=[0,100,200,300],fmt=lambda v:f'{v:.0f}%',ref=100,LW=210)+'</div>')
-p_money=page('Who carries the cost, 2024, all ages',
+p_money=page('Who carries the cost, 2024, adults',
  f'Safety-net hospitals carry {bn(umcost("hh")+umcost("sn"))} of the {bn(UMT)} cost of uninsured and Medicaid stays',
  'Heart, blood vessel and diabetes, COPD and fracture stays together. Cost is each stay\'s billed charges times the hospital\'s cost-to-charge ratio (Notes tab): what the hospital spent, not what anyone paid.',
  PL+'<h3>Payer mix of these stays at each hospital group</h3>'+stack(mix_rows({**{(g,'X',p):[n(CM,'CM',g,p)+n(CM,'COPD',g,p)+n(FR,'f',g,p)+n(FR,'s',g,p),0] for g in GR for p in PY}},'X'),segcol=PCOL,segname=PN)+
