@@ -84,7 +84,7 @@ def div(rows, lim=3, W=760, LW=180, RH=24):
     s.append(f'<line class="ref" x1="{x0:.1f}" x2="{x0:.1f}" y1="{top-2}" y2="{Hh-6}"/></svg>')
     return ''.join(s)
 
-import collections
+import collections, os
 import csv
 rawrows=list(csv.DictReader(open('data/chronic_conditions_2022_2024.csv')))
 tot=collections.defaultdict(lambda:[0,0.0,0.0])
@@ -98,11 +98,11 @@ CN={'ALL':'Diabetes, heart failure and COPD combined','DM':'Diabetes with compli
 
 REPO='https://github.com/nychealthsystems/nyc-patient-redirection'
 SRC=('<p class="src">Source: NYS SPARCS de-identified inpatient discharges, NYC hospitals, ages 18 to 69. Uninsured means the primary payer is self-pay. '
-     'Hospital groups follow the DOHMH safety-net hospital list. For insights generation only; not an official report. Methods, code and notes: last page and '+REPO.replace('https://','')+'.</p>')
+     'Hospital groups follow the DOHMH safety-net hospital list. For insights generation only; not an official report. Methods, code and notes: Notes tab and '+REPO.replace('https://','')+'.</p>')
 CAV='<p><b>Read with care:</b> counts are hospital stays, not people. Insurance is as recorded at discharge. Uninsured numbers at single hospitals are small.</p>'
 NP=8
 def page(kicker,title,sub,body,n,foot=True):
-    return (f'<section class="page"><div class="band"><span>Patient Redirection and Hospital Business Practices</span><span>Initial look at public data · {n} of {NP}</span></div>'
+    return (f'<section class="page"><div class="band"><span>Patient Redirection and Hospital Business Practices</span><span>Initial look at public data</span></div>'
             f'<div class="kicker">{kicker}</div><h2>{title}</h2>{f"<p class=sub>{sub}</p>" if sub else ""}{body}'
             f'{"<div class=foot>"+CAV+SRC+"</div>" if foot else ""}</section>')
 
@@ -165,7 +165,7 @@ p2=page('Fractures by hospital, 2018 to 2024',
  'Jacobi and Elmhurst take far more uninsured follow-up stays than their own first stays predict',
  'Uninsured follow-up stays per 100 uninsured first stays; labels show follow-up of first stays at that hospital. Black tick: the same rate for Medicaid and commercial patients. Hospitals with 20 or more uninsured first stays. '
  f'<b>n = {T["uf"]:,.0f} uninsured first stays and {T["us"]:,.0f} uninsured follow-up stays citywide</b>; Medicaid and commercial: {T["i_f"]:,.0f} and {T["i_s"]:,.0f}.',
- legend_groups()+hbar(rows,40,ticks=[0,10,20,30,40],LW=210),2)
+ legend_groups()+hbar(rows,40,ticks=[0,10,20,30,40],LW=210)+'<h3>Share of fracture stays at H+H, by payer, 2018 to 2024</h3>'+leg2+pair(prow,RH=38),2)
 
 # ---- pages 3 to 6 conditions
 SUBH=('Bars: uninsured minus commercial days per stay at the same hospital, adjusted for severity. '
@@ -216,7 +216,7 @@ Claude ran every query through the GrayTrail connector, which gives read-only SQ
 <li><b>DOHMH safety-net hospital list</b>, used to group hospitals into NYC Health + Hospitals, other safety net and not safety net.</li>
 <li><b>AHRQ Clinical Classifications Software Refined (CCSR)</b> categories and <b>3M APR-DRG severity of illness</b> levels, as published in SPARCS.</li></ul>
 <h3>Definitions</h3>
-<ul><li><b>Who is counted:</b> stays at hospitals in the five NYC counties, patients aged 18 to 69.</li>
+<ul><li><b>Who is counted:</b> stays at hospitals in the five NYC counties. The Summary, Who goes where and Who carries the cost tabs count all ages in 2024; the other tabs count patients aged 18 to 69.</li><li><b>Heart, blood vessel and diabetes stays</b> (Summary, Who goes where, Who carries the cost): principal diagnosis in any CCSR circulatory category (CIR), or CCSR END002 or END003 (diabetes without or with complication), all admission types, 2024. COPD (RSP008) is counted separately.</li><li><b>Medicaid and Medicare</b> are the primary payer recorded as Medicaid or Medicare, including their managed care plans. Other payers, such as workers' compensation and other government programs, are shown as other payer.</li>
 <li><b>Payer:</b> the primary expected payer at discharge. Uninsured = Self-Pay. Commercial = Private Health Insurance or Blue Cross/Blue Shield.</li>
 <li><b>Fracture first stay:</b> principal diagnosis CCSR INJ001 to INJ006 (fracture, initial encounter). <b>Follow-up stay:</b> INJ038 to INJ043 (fracture, subsequent encounter), 2018 to 2024.</li>
 <li><b>Chronic conditions:</b> principal diagnosis CCSR END003 (diabetes with complication), CIR019 (heart failure) or RSP008 (COPD), admitted through the emergency department, 2022 to 2024.</li>
@@ -234,6 +234,116 @@ The cost above the insured pattern is the number of extra uninsured follow-up st
 </div>'''
 p8=page('Notes','How this was made, data sources and methods','',notes,8,foot=False)
 
+# ================= story tabs: summary, who goes where, who carries the cost =================
+PCOL={'U':'#c4501b','MD':'#f0a32f','C':'#6a3fb5','MC':'#9fb0c4','O':'#d9dee5'}
+PN={'U':'Uninsured','MD':'Medicaid','C':'Commercial','MC':'Medicare','O':'Other payer'}
+GS={'hh':'H+H','sn':'Other safety net','other':'Not safety net'}
+def load(fn,k):
+    D=collections.defaultdict(lambda:[0,0.0])
+    for r in csv.DictReader(open(fn)):
+        D[(r['g'],r[k],r['p'])][0]+=int(r['n']); D[(r['g'],r[k],r['p'])][1]+=float(r['cost'])
+    return D
+CM=load('data/cardiometabolic_by_group_payer_2024.csv','cond')
+FR=load('data/fractures_by_group_payer_2024_all_ages.csv','stay')
+GR=('hh','sn','other'); PY=('U','MD','C','MC','O')
+def n(D,k,g=None,p=None):
+    return sum(v[0] for (gg,kk,pp),v in D.items() if kk==k and (g is None or gg==g) and (p is None or pp in (p if isinstance(p,tuple) else (p,))))
+def c(D,k,g=None,p=None):
+    return sum(v[1] for (gg,kk,pp),v in D.items() if kk==k and (g is None or gg==g) and (p is None or pp in (p if isinstance(p,tuple) else (p,))))
+def stack(rows, W=760, LW=150, RH=30, segcol=None, segname=None, nlab=True):
+    """rows: dict(name, parts=[(key,count)], bold?) -> 100% stacked bar, % inside segments, n at right"""
+    RW=110; PW=W-LW-RW; top=6; Hh=top+RH*len(rows)+4
+    s=[f'<svg class="chart" viewBox="0 0 {W} {Hh}" role="img">']
+    for i,r in enumerate(rows):
+        y=top+i*RH; tot=sum(v for _,v in r['parts']); x=LW
+        s.append(f'<g class="row"><text class="name{" b" if r.get("bold") else ""}" x="{LW-8}" y="{y+RH/2+4}" text-anchor="end">{e(r["name"])}</text>')
+        for k,v in r['parts']:
+            w=PW*v/tot if tot else 0
+            s.append(f'<rect x="{x:.1f}" y="{y+4}" width="{w:.1f}" height="{RH-8}" fill="{segcol[k]}"><title>{segname[k]}: {v:,} ({100*v/tot:.0f}%)</title></rect>')
+            if w>30:
+                dark=segcol[k] in ('#d9dee5','#9fb0c4','#f0a32f')
+                s.append(f'<text class="seg" x="{x+w/2:.1f}" y="{y+RH/2+4}" text-anchor="middle" fill="{"#14181f" if dark else "#fff"}">{100*v/tot:.0f}%</text>')
+            x+=w
+        s.append(f'<text class="val" x="{LW+PW+8}" y="{y+RH/2+4}">n = {tot:,}</text></g>')
+    s.append('</svg>'); return ''.join(s)
+def leg(cols,names,keys):
+    return '<div class="legend">'+''.join(f'<span><i style="background:{cols[k]}"></i>{names[k]}</span>' for k in keys)+'</div>'
+def where_rows(D,k):
+    rows=[dict(name=PN[p],parts=[(g,n(D,k,g,p)) for g in GR]) for p in ('U','MD','C','MC')]
+    rows.append(dict(name='All stays',parts=[(g,n(D,k,g)) for g in GR],bold=True))
+    return rows
+def mix_rows(D,k):
+    return [dict(name=GS[g],parts=[(p,n(D,k,g,p)) for p in PY]) for g in GR]+[dict(name='All NYC hospitals',parts=[(p,n(D,k,None,p)) for p in PY],bold=True)]
+GL=leg(COL,GS,GR); PL=leg(PCOL,PN,PY)
+def sh(D,k,g,p=None): return pct(n(D,k,g,p),n(D,k,None,p))
+SAFE=('hh','sn')
+def sf(D,k,p=None): return sh(D,k,'hh',p)+sh(D,k,'sn',p)
+
+cmN=n(CM,'CM'); copdN=n(CM,'COPD'); frN=n(FR,'f'); fsN=n(FR,'s'); allN=cmN+copdN+frN+fsN
+UM=('U','MD')
+def umcost(g): return c(CM,'CM',g,UM)+c(CM,'COPD',g,UM)+c(FR,'f',g,UM)+c(FR,'s',g,UM)
+def umn(g): return n(CM,'CM',g,UM)+n(CM,'COPD',g,UM)+n(FR,'f',g,UM)+n(FR,'s',g,UM)
+def alln(g): return n(CM,'CM',g)+n(CM,'COPD',g)+n(FR,'f',g)+n(FR,'s',g)
+def ccost(g): return c(CM,'CM',g,'C')+c(CM,'COPD',g,'C')+c(FR,'f',g,'C')+c(FR,'s',g,'C')
+def cn(g): return n(CM,'CM',g,'C')+n(CM,'COPD',g,'C')+n(FR,'f',g,'C')+n(FR,'s',g,'C')
+UMT=sum(umcost(g) for g in GR)
+def bn(x): return f'${x/1e9:.2f}B' if x>=1e9 else money(x)
+
+
+# ---- Summary tab
+vol=(f'<div class="vol"><div class="vt"><div class="vn">{allN:,}</div><div class="vl">hospital stays in NYC in 2024 for these conditions alone</div></div>'
+ f'<div class="vt"><div class="vn">{cmN:,}</div><div class="vl">heart, blood vessel and diabetes stays</div></div>'
+ f'<div class="vt"><div class="vn">{frN+fsN:,}</div><div class="vl">fracture stays ({frN:,} first, {fsN:,} follow-up)</div></div>'
+ f'<div class="vt"><div class="vn">{copdN:,}</div><div class="vl">COPD stays</div></div></div>')
+cards=[
+ ('where','1','Uninsured and Medicaid patients land on the safety net',f'{sf(CM,"CM",UM):.0f}%',
+  f'of uninsured and Medicaid heart and diabetes stays are at H+H or other safety-net hospitals, which have {sf(CM,"CM"):.0f}% of all such stays. Fractures: {sf(FR,"f","U"):.0f}% of uninsured first stays.'),
+ ('where','2','Commercially insured patients go elsewhere',f'{sh(CM,"CM","other","C"):.0f}%',
+  f'of commercially insured heart and diabetes stays are at hospitals outside the safety net, which have {sh(CM,"CM","other"):.0f}% of all such stays. Fractures: {sh(FR,"f","other","C"):.0f}% of commercial first stays, vs {sh(FR,"f","other"):.0f}% of all.'),
+ ('money','3','Commercial insurance is where hospitals make money',
+  f'{pct(cn("other"),alln("other")):.0f}% vs {pct(cn("hh"),alln("hh")):.0f}%',
+  (f'of stays are commercially insured at hospitals outside the safety net, vs H+H. Public SPARCS data has no payment amounts; commercial price data would show the margin directly.')),
+ ('money','4','The cost of uninsured and Medicaid care falls on the safety net',bn(umcost('hh')+umcost('sn')),
+  f'hospital cost of uninsured and Medicaid stays at H+H and other safety-net hospitals in 2024 ({pct(umcost("hh")+umcost("sn"),UMT):.0f}% of the citywide {bn(UMT)}), these conditions only.'),
+]
+story='<div class="story">'+''.join(
+ f'<a class="sc" href="#{t}"><div class="sn">{num}</div><div class="sq">{e(q)}</div><div class="sv">{v}</div><div class="sd">{d}</div><div class="go">See the detail</div></a>' for t,num,q,v,d in cards)+'</div>'
+lead=('<p class="lede">Commercially insured patients, whose plans pay hospitals the most, are concentrated at hospitals outside the safety net. '
+      'Uninsured and Medicaid patients, and the cost of their care, are concentrated at NYC Health + Hospitals and other safety-net hospitals. '
+      'That is the pattern the modern form of patient dumping would produce. Public data shows where stays happen, not why.</p>')
+p_sum=page('NYC hospitals, 2024','Patient Redirection and Hospital Business Practices: Initial Look at Public Data','',
+ lead+vol+story+
+ f'<h3>Where each payer\'s heart and diabetes stays happen, 2024</h3>'+GL+stack(where_rows(CM,'CM'),segcol=COL,segname=GS)+
+ '<p class="note">n = stays. Read each bar across: it shows the share of that payer\'s stays at each hospital group.</p>'+pol,1)
+
+# ---- Who goes where tab
+p_where=page('Who goes where, 2024, all ages',
+ 'Safety-net hospitals take most uninsured and Medicaid stays; commercially insured stays lean to hospitals outside the safety net',
+ 'Each bar is one payer\'s stays, split by the hospital group where they happened. Compare each payer\'s bar with the All stays bar.',
+ GL+f'<h3>Heart, blood vessel and diabetes stays (n = {cmN:,})</h3>'+stack(where_rows(CM,'CM'),segcol=COL,segname=GS)+
+ f'<h3>Fracture first stays (n = {frN:,})</h3>'+stack(where_rows(FR,'f'),segcol=COL,segname=GS)+
+ f'<h3>Fracture follow-up stays (n = {fsN:,})</h3>'+stack(where_rows(FR,'s'),segcol=COL,segname=GS)+
+ f'<h3>COPD stays (n = {copdN:,})</h3>'+stack(where_rows(CM,'COPD'),segcol=COL,segname=GS),2)
+
+# ---- Who carries the cost tab
+ALLAGES=lambda p: p.replace('NYC hospitals, ages 18 to 69.','NYC hospitals, 2024, all ages.')
+ctab=('<table class="dm"><thead><tr><th>Hospital group</th><th>All stays (n)</th><th>Uninsured and Medicaid stays (n)</th><th>Hospital cost of uninsured and Medicaid stays</th><th>Commercial stays (n)</th><th>Hospital cost of commercial stays</th></tr></thead><tbody>'
+ +''.join(f'<tr><td style="color:{TXT[g]};font-weight:600">{GN[g]}</td><td>{alln(g):,}</td><td>{umn(g):,} <span class=m2>({pct(umn(g),alln(g)):.0f}%)</span></td><td><b>{bn(umcost(g))}</b></td><td>{cn(g):,} <span class=m2>({pct(cn(g),alln(g)):.0f}%)</span></td><td>{bn(ccost(g))}</td></tr>' for g in GR)
+ +f'<tr><td><b>All NYC hospitals</b></td><td><b>{sum(alln(g) for g in GR):,}</b></td><td><b>{sum(umn(g) for g in GR):,}</b></td><td><b>{bn(UMT)}</b></td><td><b>{sum(cn(g) for g in GR):,}</b></td><td><b>{bn(sum(ccost(g) for g in GR))}</b></td></tr></tbody></table>')
+umrows=[dict(name=GN[g],g=g,v=umcost(g)/1e6,label=f'{bn(umcost(g))} <tspan class="muted">n = {umn(g):,} stays</tspan>') for g in GR]
+crows3=[dict(name=GN[g],g=g,v=ccost(g)/1e6,label=f'{bn(ccost(g))} <tspan class="muted">n = {cn(g):,} stays</tspan>') for g in GR]
+vmax=max(max(umcost(g),ccost(g)) for g in GR)/1e6*1.02
+price=''
+if True:
+    price=('<div class="gap"><b>What commercial plans pay.</b> The public SPARCS file records hospital costs, not what insurers pay, so it cannot show the margin on commercial patients. '
+           'Hospital price data, such as the negotiated prices hospitals post under federal price transparency rules, would show it directly and can be added.</div>')
+p_money=page('Who carries the cost, 2024, all ages',
+ f'Safety-net hospitals carry {bn(umcost("hh")+umcost("sn"))} of the {bn(UMT)} cost of uninsured and Medicaid stays',
+ 'Heart, blood vessel and diabetes, COPD and fracture stays together. Cost is each stay\'s billed charges times the hospital\'s cost-to-charge ratio (notes tab): what the hospital spent, not what anyone paid.',
+ PL+'<h3>Payer mix of these stays at each hospital group</h3>'+stack(mix_rows({**{(g,'X',p):[n(CM,'CM',g,p)+n(CM,'COPD',g,p)+n(FR,'f',g,p)+n(FR,'s',g,p),0] for g in GR for p in PY}},'X'),segcol=PCOL,segname=PN)+
+ '<h3>Hospital cost of uninsured and Medicaid stays</h3>'+hbar(umrows,vmax,ticks=[0,200,400,600],fmt=lambda v:f'${v:,.0f}M',LW=210)+
+ '<h3>Hospital cost of commercially insured stays</h3>'+hbar(crows3,vmax,ticks=[0,200,400,600],fmt=lambda v:f'${v:,.0f}M',LW=210)+
+ '<h3>By hospital group</h3>'+ctab+price,3)
 css=open('code/style.css').read()+'''
 .tiles.t4{grid-template-columns:repeat(4,minmax(0,1fr))}.tiles.t3{grid-template-columns:repeat(3,minmax(0,1fr))}
 h3{font-size:14px;margin:12px 0 4px}
@@ -245,9 +355,40 @@ table.dm{width:100%;border-collapse:collapse;font-size:11.5px;margin:4px 0}table
 table.dm td{padding:4px 5px;border-bottom:1px solid #eef0f3}.m2{color:#8a939e}
 @media(max-width:820px){.page{width:auto;margin:12px 8px;padding:0 14px 14px;min-height:0}.band{margin:0 -14px 14px;padding:10px 14px;flex-direction:column;gap:2px}.tiles.t4,.tiles.t3{grid-template-columns:repeat(2,minmax(0,1fr))}table.dm{font-size:10.5px}}
 '''
+p_sum,p_where,p_money=map(ALLAGES,(p_sum,p_where,p_money))
+TABS=[('summary','Summary',[p_sum]),('where','Who goes where',[p_where]),('money','Who carries the cost',[p_money]),
+      ('fractures','Fracture follow-up',[p2]),('stays','Shorter stays',[p3,p4,p5,p6]),('costs','Costs and readmissions',[p7]),('notes','Notes',[p8])]
+nav='<nav class="tabs">'+''.join(f'<a href="#{k}" data-t="{k}">{e(l)}</a>' for k,l,_ in TABS)+'</nav>'
+panels=''.join(f'<div class="panel" id="{k}">'+''.join(ps)+'</div>' for k,_,ps in TABS)
+js='''<script>(function(){var ids=[].map.call(document.querySelectorAll('.panel'),function(p){return p.id});
+function show(){var h=(location.hash||'#summary').slice(1);if(ids.indexOf(h)<0)h='summary';
+document.querySelectorAll('.panel').forEach(function(p){p.hidden=p.id!==h});
+document.querySelectorAll('.tabs a').forEach(function(a){a.classList.toggle('on',a.dataset.t===h)});window.scrollTo(0,0);}
+window.addEventListener('hashchange',show);show();})();</script>'''
+css+='''
+.tabs{position:sticky;top:0;z-index:5;display:flex;gap:2px;flex-wrap:wrap;justify-content:center;background:#0f2a4a;padding:8px 10px}
+.tabs a{color:#cfe0f5;text-decoration:none;font-size:13px;font-weight:600;padding:7px 12px;border-radius:7px}
+.tabs a:hover{background:#1d3d63;color:#fff}.tabs a.on{background:#fff;color:#0f2a4a}
+.panel .page{min-height:0}
+.lede{font-size:15px;line-height:1.5;margin:2px 0 10px;color:#1f2933}
+.vol{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr;gap:8px;margin:0 0 10px}
+.vt{background:#0f2a4a;color:#fff;border-radius:10px;padding:10px 12px}.vt:first-child{background:#14181f}
+.vn{font-size:27px;font-weight:800;line-height:1.1}.vl{font-size:11.5px;opacity:.85;line-height:1.35;margin-top:2px}
+.story{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.sc{display:flex;flex-direction:column;border:1px solid #dfe4ea;border-radius:10px;padding:9px 11px;color:inherit;text-decoration:none;background:#fff}
+.sc:hover{border-color:#9fb6d3;background:#f8fbff}
+.sc .sn{width:22px;height:22px;border-radius:50%;background:#0f2a4a;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:5px}
+.sq{font-size:13px;font-weight:700;line-height:1.25}.sv{font-size:24px;font-weight:800;color:#c4501b;margin:4px 0 2px}
+.sc:nth-child(2) .sv,.sc:nth-child(3) .sv{color:#6a3fb5}.sd{font-size:11px;color:#4d5866;line-height:1.4;flex:1}.go{font-size:11px;font-weight:600;color:#1b64b8;margin-top:6px}
+.seg{font-size:11px;font-weight:700}.name.b{font-weight:700}
+@media(max-width:820px){.vol,.story{grid-template-columns:repeat(2,minmax(0,1fr))}.tabs a{font-size:12px;padding:6px 8px}}
+@media print{.tabs{display:none}.panel[hidden]{display:block!important}}
+'''
+title='Patient Redirection and Hospital Business Practices'
 doc=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Patient Redirection and Hospital Business Practices</title>
-<meta name="claude:search" content="An eight-page dashboard on patient redirection and hospital business practices in New York City, from public SPARCS hospital discharge data: uninsured fracture follow-up stays, severity-adjusted stay lengths and costs for diabetes, heart failure and COPD by hospital, costs, readmission options, potential policy avenues and notes on methods and data sources.">
+<title>{e(title)}</title>
+<meta name="claude:search" content="A tabbed dashboard on patient redirection and hospital business practices in New York City, from public SPARCS hospital discharge data: how many heart, diabetes, COPD and fracture stays there are, where uninsured, Medicaid and commercially insured patients are admitted by hospital group, who carries the cost of uninsured and Medicaid care, fracture follow-up stays, severity-adjusted stay lengths, costs, readmission options, policy avenues and methods.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>{css}</style></head><body>{p1}{p2}{p3}{p4}{p5}{p6}{p7}{p8}</body></html>'''
-open('index.html','w').write(doc); print(len(doc))
+<style>{css}</style></head><body>{nav}{panels}{js}</body></html>'''
+out=os.environ.get('OUT','index.html')
+open(out,'w').write(doc); print(out,len(doc))
